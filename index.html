@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airdrop Referans Bot</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a472a 0%, #2d5f3f 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Kar animasyonu */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: white;
+            font-size: 1.5em;
+            opacity: 0.8;
+            pointer-events: none;
+            animation: fall linear infinite;
+            z-index: 9998;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+
+        /* Loading ekranı */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f3d1f 0%, #1a5c2e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Grup katılım ekranı */
+        .group-join-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a472a 0%, #2d5f3f 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10001;
+            padding: 20px;
+        }
+
+        .group-join-screen.active {
+            display: flex;
+        }
+
+        .group-join-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .group-join-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .group-join-title {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #165b33;
+            margin-bottom: 15px;
+        }
+
+        .group-join-text {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            font-size: 1.05em;
+        }
+
+        .group-join-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #165b33 0%, #2d5f3f 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .group-join-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(22, 91, 51, 0.4);
+        }
+
+        .group-join-btn:active {
+            transform: scale(0.95);
+        }
+
+        .christmas-tree {
+            font-size: 5em;
+            animation: treeGlow 1.5s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes treeGlow {
+            0%, 100% {
+                filter: drop-shadow(0 0 10px #2ecc71) drop-shadow(0 0 20px #27ae60);
+                transform: scale(1);
+            }
+            50% {
+                filter: drop-shadow(0 0 20px #2ecc71) drop-shadow(0 0 40px #27ae60);
+                transform: scale(1.05);
+            }
+        }
+
+        .loading-text {
+            color: white;
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .loading-subtext {
+            color: #ffd700;
+            font-size: 1.1em;
+            margin-top: 10px;
+            text-shadow: 0 0 5px rgba(255,215,0,0.5);
+            animation: sparkle 2s ease-in-out infinite;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid #ffd700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-top: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-gifts {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            font-size: 2em;
+        }
+
+        .gift {
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        .gift:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .gift:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .creator-badge {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000);
+            background-size: 400%;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.1em;
+            color: white;
+            text-shadow: 0 0 10px rgba(0,0,0,0.5);
+            animation: rainbowFlow 3s linear infinite;
+            box-shadow: 0 0 20px rgba(255,255,255,0.5);
+            z-index: 9999;
+        }
+
+        @keyframes rainbowFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .admin-badge {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 20px;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 0 15px rgba(245, 87, 108, 0.6);
+            z-index: 9999;
+            animation: pulse 2s infinite;
+        }
+
+        .bot-container {
+            max-width: 450px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #c41e3a 0%, #165b33 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '🎄';
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            font-size: 2em;
+            opacity: 0.3;
+        }
+
+        .header::after {
+            content: '🎁';
+            position: absolute;
+            bottom: 10px;
+            right: 20px;
+            font-size: 2em;
+            opacity: 0.3;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        .header p {
+            opacity: 0.95;
+            font-size: 0.95em;
+        }
+
+        .user-info {
+            background: linear-gradient(135deg, #165b33 0%, #2d5f3f 100%);
+            padding: 15px 20px;
+            color: white;
+            font-size: 0.9em;
+        }
+
+        .user-info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .user-info-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .gold-balance {
+            background: linear-gradient(135deg, #c41e3a 0%, #ffd700 100%);
+            padding: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .gold-item {
+            text-align: center;
+            color: white;
+        }
+
+        .gold-icon {
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+
+        .gold-amount {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .gold-label {
+            font-size: 0.85em;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .content {
+            padding: 25px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #165b33 0%, #2d5f3f 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(22, 91, 51, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.95) translateY(-3px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(86, 171, 47, 0.4);
+        }
+
+        .btn-success:active {
+            transform: scale(0.95) translateY(-3px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(235, 51, 73, 0.4);
+        }
+
+        .btn-danger:active {
+            transform: scale(0.95) translateY(-3px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn:disabled::before {
+            display: none;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #165b33;
+            box-shadow: 0 0 0 3px rgba(22, 91, 51, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .input-group input:active {
+            transform: translateY(0);
+        }
+
+        .link-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .link-item {
+            background: #fff;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .link-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .link-item:active {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.4);
+            overflow: hidden;
+        }
+
+        .delete-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .delete-btn:active::before {
+            width: 80px;
+            height: 80px;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+            transform: scale(1.1);
+        }
+
+        .delete-btn:active {
+            transform: scale(0.9);
+        }
+
+        .link-image {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-bottom: 3px solid #165b33;
+        }
+
+        .link-content {
+            padding: 15px;
+        }
+
+        .link-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .link-title {
+            font-weight: 700;
+            color: #333;
+            font-size: 1.15em;
+        }
+
+        .link-url {
+            color: #0088cc;
+            font-size: 0.85em;
+            word-break: break-all;
+            margin-bottom: 12px;
+            background: #f0f8ff;
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .link-timer {
+            background: #fff3cd;
+            color: #856404;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .link-timer.expiring {
+            background: #f8d7da;
+            color: #721c24;
+            animation: pulse 1s infinite;
+        }
+
+        .link-status {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .visit-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #165b33 0%, #2d5f3f 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1.05em;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .visit-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .visit-btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .visit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(22, 91, 51, 0.4);
+        }
+
+        .visit-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .visit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #6c757d;
+        }
+
+        .visit-btn:disabled::before {
+            display: none;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(22, 91, 51, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .stat-card:active::before {
+            width: 200px;
+            height: 200px;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-card:active {
+            transform: scale(0.95);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #165b33;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .modal-header {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+            color: #555;
+            line-height: 1.6;
+            font-size: 1.05em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .notifications {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #28a745;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .notification-item .time {
+            font-size: 0.8em;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .notification-link {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 8px 15px;
+            background: #0088cc;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9em;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .notification-link::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .notification-link:active::before {
+            width: 150px;
+            height: 150px;
+        }
+
+        .notification-link:hover {
+            background: #006699;
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(0, 136, 204, 0.3);
+        }
+
+        .notification-link:active {
+            transform: scale(0.95);
+        }
+
+        .visitor-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #28a745;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            margin: 2px;
+        }
+
+        .admin-panel {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .user-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .user-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .user-card:active {
+            transform: scale(0.98);
+        }
+
+        .user-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .user-card-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .small-btn {
+            padding: 5px 10px;
+            font-size: 0.85em;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .small-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .small-btn:active::before {
+            width: 100px;
+            height: 100px;
+        }
+
+        .small-btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .small-btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .small-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .small-btn:active {
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Ekranı -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="christmas-tree">🎄</div>
+        <div class="loading-text">Yükleniyor...</div>
+        <div class="loading-spinner"></div>
+        <div class="loading-subtext">✨ Link başına 250 altın kazan! ✨</div>
+        <div class="loading-gifts">
+            <span class="gift">🎁</span>
+            <span class="gift">🎁</span>
+            <span class="gift">🎁</span>
+        </div>
+    </div>
+
+    <!-- Grup Katılım Ekranı -->
+    <div class="group-join-screen" id="groupJoinScreen">
+        <div class="group-join-content">
+            <div class="group-join-icon">👥</div>
+            <div class="group-join-title">Gruba Katıl!</div>
+            <div class="group-join-text">
+                Botu kullanmaya başlamak için lütfen resmi Telegram grubumuza katılın. 
+                Grup üyelerimize özel bonuslar ve güncellemeler!
+            </div>
+            <button class="group-join-btn" onclick="joinGroup()">
+                🚀 Gruba Katıl
+            </button>
+        </div>
+    </div>
+
+    <!-- Kar efekti -->
+    <div id="snowContainer"></div>
+
+    <div class="creator-badge">SNcreator</div>
+    <div class="admin-badge" id="adminBadge" style="display: none;">👑 ADMIN</div>
+
+    <div class="bot-container">
+        <div class="header">
+            <h1>🎁 Airdrop Referans Bot</h1>
+            <p>Karşılıklı link paylaşım sistemi</p>
+        </div>
+
+        <div class="user-info">
+            <div class="user-info-item">
+                <span>👤 Kullanıcı ID:</span>
+                <strong id="userId">Yükleniyor...</strong>
+            </div>
+            <div class="user-info-item">
+                <span>📱 Chat ID:</span>
+                <strong id="chatId">Yükleniyor...</strong>
+            </div>
+            <div class="user-info-item">
+                <span>🏷️ Kullanıcı adı:</span>
+                <strong id="username">Yükleniyor...</strong>
+            </div>
+        </div>
+
+        <div class="gold-balance">
+            <div class="gold-item">
+                <div class="gold-icon">🪙</div>
+                <div class="gold-amount" id="goldAmount">1000</div>
+                <div class="gold-label">Altın Bakiye</div>
+            </div>
+            <div class="gold-item">
+                <div class="gold-icon">✅</div>
+                <div class="gold-amount" id="completedLinks">0</div>
+                <div class="gold-label">Tamamlandı</div>
+            </div>
+        </div>
+
+        <!-- Main Screen -->
+        <div class="content screen active" id="mainScreen">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="myLinksCount">0</div>
+                    <div class="stat-label">Benim linklerim</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="availableLinks">0</div>
+                    <div class="stat-label">Mevcut linkler</div>
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                💡 <strong>Nasıl çalışır?</strong><br>
+                1. Kendi Telegram bot/web app linkini ekle<br>
+                2. Başkalarının 10 linkine gir<br>
+                3. 1000 altın kazan ve daha fazla link paylaş!<br>
+                🎮 Her ziyaret 250 altın getirir!<br>
+                ⏰ Linkler 24 saat aktif kalır
+            </div>
+
+            <div class="section">
+                <button class="btn btn-primary" onclick="showScreen('addLinkScreen')">
+                    ➕ Yeni Link Ekle
+                </button>
+                <button class="btn btn-success" onclick="showScreen('browseLinkScreen')">
+                    🔍 Linklere Bak
+                </button>
+                <button class="btn btn-primary" onclick="showScreen('myLinksScreen')">
+                    📋 Benim Linklerim
+                </button>
+                <button class="btn btn-primary" onclick="showScreen('notificationsScreen')">
+                    🔔 Bildirimler <span id="notifBadge" style="background: #dc3545; padding: 2px 8px; border-radius: 10px; font-size: 0.8em; margin-left: 5px; display: none;">0</span>
+                </button>
+                <button class="btn btn-danger" id="adminBtn" style="display: none;" onclick="showScreen('adminScreen')">
+                    👑 Admin Panel
+                </button>
+            </div>
+
+            <div class="section">
+                <div class="section-title">📊 Altın Kazanma İlerleme</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressBar" style="width: 0%">0/10</div>
+                </div>
+                <div style="text-align: center; margin-top: 10px; color: #666; font-size: 0.9em;">
+                    10 linke girdikten sonra 1000 altın kazanacaksın! 🎁
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Link Screen -->
+        <div class="content screen" id="addLinkScreen">
+            <button class="btn" style="background: #6c757d; color: white; margin-bottom: 20px;" onclick="showScreen('mainScreen')">
+                ← Geri
+            </button>
+
+            <div class="section-title">➕ Yeni Link Ekle</div>
+            
+            <div id="addLinkAlert"></div>
+
+            <div class="input-group">
+                <label>🔗 Telegram Bot/Web App Linki</label>
+                <input type="url" id="projectLink" placeholder="https://t.me/... veya http://t.me/...">
+            </div>
+
+            <button class="btn btn-primary" onclick="addLink()">
+                ✅ Link Ekle (300 Altın)
+            </button>
+
+            <div class="alert alert-info" style="margin-top: 15px;">
+                ℹ️ <strong>Kabul edilen linkler:</strong><br>
+                ✅ Tüm Telegram bot ve web app linkleri<br>
+                ✅ Format: https://t.me/... veya http://t.me/...<br>
+                ❌ 18+, sex, porn vb. linkler yasaktır
+            </div>
+
+            <div class="alert alert-warning">
+                ⚠️ Her link eklemek için 300 altın gerekir<br>
+                ⏰ Linkler 24 saat sonra otomatik silinir
+            </div>
+        </div>
+
+        <!-- Browse Links Screen -->
+        <div class="content screen" id="browseLinkScreen">
+            <button class="btn" style="background: #6c757d; color: white; margin-bottom: 20px;" onclick="showScreen('mainScreen')">
+                ← Geri
+            </button>
+
+            <div class="section-title">🔍 Mevcut Linkler</div>
+
+            <div id="browseLinkAlert"></div>
+
+            <div class="link-list" id="linksList">
+                <div class="alert alert-info">
+                    📭 Henüz hiç link yok. İlk linki ekleyen siz olun!
+                </div>
+            </div>
+        </div>
+
+        <!-- My Links Screen -->
+        <div class="content screen" id="myLinksScreen">
+            <button class="btn" style="background: #6c757d; color: white; margin-bottom: 20px;" onclick="showScreen('mainScreen')">
+                ← Geri
+            </button>
+
+            <div class="section-title">📋 Benim Linklerim</div>
+
+            <div class="alert alert-info" style="margin-bottom: 15px;">
+                💡 Linki silmek için sağ üst köşedeki ❌ butonuna basın (100 altın)
+            </div>
+
+            <div class="link-list" id="myLinksList">
+                <div class="alert alert-info">
+                    📭 Henüz link eklemediniz
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications Screen -->
+        <div class="content screen" id="notificationsScreen">
+            <button class="btn" style="background: #6c757d; color: white; margin-bottom: 20px;" onclick="showScreen('mainScreen')">
+                ← Geri
+            </button>
+
+            <div class="section-title">🔔 Bildirimler</div>
+
+            <div class="notifications" id="notificationsList">
+                <div class="alert alert-info">
+                    📭 Henüz bildiriminiz yok
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Screen -->
+        <div class="content screen" id="adminScreen">
+            <button class="btn" style="background: #6c757d; color: white; margin-bottom: 20px;" onclick="showScreen('mainScreen')">
+                ← Geri
+            </button>
+
+            <div class="section-title">👑 Admin Panel</div>
+
+            <div class="admin-panel">
+                <h3 style="margin-bottom: 15px;">📊 İstatistikler</h3>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="adminTotalUsers">0</div>
+                        <div class="stat-label">Kullanıcılar</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="adminTotalLinks">0</div>
+                        <div class="stat-label">Toplam Linkler</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3 style="margin-bottom: 15px;">👥 Tüm Kullanıcılar</h3>
+                <div id="adminUsersList"></div>
+            </div>
+
+            <div class="section">
+                <h3 style="margin-bottom: 15px;">🔗 Tüm Linkler</h3>
+                <div id="adminLinksList"></div>
+            </div>
+
+            <div class="section">
+                <h3 style="margin-bottom: 15px;">💰 Bakiye Yönetimi</h3>
+                <div class="admin-panel">
+                    <div class="input-group">
+                        <label>Kullanıcı ID</label>
+                        <input type="number" id="adminUserId" placeholder="Kullanıcı ID girin">
+                    </div>
+                    <div class="input-group">
+                        <label>Eklenecek/Çıkarılacak Altın Miktarı</label>
+                        <input type="number" id="adminGoldAmount" placeholder="Örn: 500 veya -200">
+                    </div>
+                    <button class="btn btn-success" onclick="adminAddGold()">
+                        ➕ Altın Ekle/Çıkar
+                    </button>
+                    <button class="btn btn-danger" onclick="adminResetGold()">
+                        🔄 Bakiyeyi Sıfırla
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">Bildirim</div>
+            <div class="modal-body" id="modalBody">Modal içeriği</div>
+            <button class="btn btn-primary" onclick="closeModal()">Kapat</button>
+        </div>
+    </div>
+
+    <script>
+        // Kar animasyonu
+        function createSnowflakes() {
+            const container = document.getElementById('snowContainer');
+            for (let i = 0; i < 50; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.classList.add('snowflake');
+                snowflake.textContent = '❄️';
+                snowflake.style.left = Math.random() * 100 + '%';
+                snowflake.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                snowflake.style.animationDelay = Math.random() * 5 + 's';
+                snowflake.style.fontSize = (Math.random() * 1 + 0.5) + 'em';
+                container.appendChild(snowflake);
+            }
+        }
+
+        // Loading ekranı
+        function hideLoadingScreen() {
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('hidden');
+                // Loading bittikten sonra grup katılım ekranını göster
+                setTimeout(() => {
+                    document.getElementById('groupJoinScreen').classList.add('active');
+                }, 500);
+            }, 3000);
+        }
+
+        // Gruba katıl fonksiyonu
+        function joinGroup() {
+            window.open('https://t.me/reftorefofficialgroup', '_blank');
+            // Grup linkine tıkladıktan sonra botu aç
+            setTimeout(() => {
+                document.getElementById('groupJoinScreen').classList.remove('active');
+            }, 1000);
+        }
+
+        const ADMIN_ID = 8197921729;
+        const bannedKeywords = ['xxx', 'porn', 'sex', 'adult', '18+', 'casino', 'betting', 'gamble', 'seks', 'porno'];
+
+        let userData = {
+            userId: null,
+            chatId: null,
+            username: 'Kullanıcı',
+            firstName: '',
+            lastName: '',
+            gold: 1000,
+            completedLinks: 0,
+            visitedLinks: [],
+            myLinks: [],
+            notifications: []
+        };
+
+        let allLinks = [];
+        let tg = window.Telegram?.WebApp;
+
+        function getBotNameFromUrl(url) {
+            try {
+                const match = url.match(/t\.me\/([^\/\?]+)/);
+                if (match && match[1]) {
+                    return match[1].replace(/_/g, ' ').replace(/bot/gi, 'Bot');
+                }
+                return 'Telegram Bot';
+            } catch (e) {
+                return 'Telegram Bot';
+            }
+        }
+
+        function getBotImage(botName) {
+            const seed = botName.replace(/\s/g, '').toLowerCase();
+            const colors = ['b6e3f4', 'c0aede', 'd1d4f9', 'ffd5dc', 'ffeaa7', '81ecec', 'ffcccc', 'c7ecee'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            return `https://api.dicebear.com/7.x/shapes/svg?seed=${seed}&backgroundColor=${randomColor}`;
+        }
+
+        function initTelegramUser() {
+            if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                const user = tg.initDataUnsafe.user;
+                userData.userId = user.id;
+                userData.chatId = tg.initDataUnsafe.chat?.id || user.id;
+                userData.username = user.username || 'User' + user.id;
+                userData.firstName = user.first_name || '';
+                userData.lastName = user.last_name || '';
+            } else {
+                userData.userId = 123456789;
+                userData.chatId = 123456789;
+                userData.username = 'demo_user';
+            }
+            
+            document.getElementById('userId').textContent = userData.userId;
+            document.getElementById('chatId').textContent = userData.chatId;
+            document.getElementById('username').textContent = '@' + userData.username;
+
+            if (userData.userId === ADMIN_ID) {
+                document.getElementById('adminBadge').style.display = 'block';
+                document.getElementById('adminBtn').style.display = 'flex';
+            }
+        }
+
+        function sendTelegramNotification(userId, message, userLink = null) {
+            if (tg && tg.showAlert) {
+                let alertMessage = message;
+                if (userLink) {
+                    alertMessage += `\n\n🔗 Kullanıcının linki:\n${userLink}\n\n💰 Gir ve 250 altın kazan!`;
+                }
+                tg.showAlert(alertMessage);
+            }
+            console.log(`Bildirim ${userId}: ${message}`);
+            if (userLink) {
+                console.log(`🔗 Kullanıcının linki: ${userLink}`);
+            }
+        }
+
+        function checkExpiredLinks() {
+            const now = Date.now();
+            const expiredLinks = allLinks.filter(link => {
+                const expiryTime = link.addedDate + (24 * 60 * 60 * 1000);
+                return now >= expiryTime;
+            });
+
+            expiredLinks.forEach(link => {
+                if (userData.myLinks.includes(link.id)) {
+                    addNotification(
+                        link.ownerId,
+                        'SYSTEM',
+                        null,
+                        `⏰ Sizin "${link.name}" linkiniz 24 saat bittiği için silindi.`,
+                        null
+                    );
+                }
+            });
+
+            if (expiredLinks.length > 0) {
+                allLinks = allLinks.filter(link => {
+                    const expiryTime = link.addedDate + (24 * 60 * 60 * 1000);
+                    return now < expiryTime;
+                });
+                
+                userData.myLinks = userData.myLinks.filter(id => 
+                    allLinks.some(link => link.id === id)
+                );
+                
+                saveData();
+            }
+        }
+
+        function getRemainingTime(addedDate) {
+            const now = Date.now();
+            const expiryTime = addedDate + (24 * 60 * 60 * 1000);
+            const remaining = expiryTime - now;
+            
+            if (remaining <= 0) return 'Süre bitti';
+            
+            const hours = Math.floor(remaining / (60 * 60 * 1000));
+            const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
+            
+            return `⏰ ${hours}s ${minutes}d kaldı`;
+        }
+
+        function isExpiringSoon(addedDate) {
+            const now = Date.now();
+            const expiryTime = addedDate + (24 * 60 * 60 * 1000);
+            const remaining = expiryTime - now;
+            return remaining < (2 * 60 * 60 * 1000);
+        }
+
+        function loadData() {
+            const userKey = 'airdropBotData_' + userData.userId;
+            const saved = localStorage.getItem(userKey);
+            if (saved) {
+                const loadedData = JSON.parse(saved);
+                userData = { ...userData, ...loadedData };
+            }
+            
+            const savedLinks = localStorage.getItem('allAirdropLinks');
+            if (savedLinks) {
+                allLinks = JSON.parse(savedLinks);
+            }
+            
+            checkExpiredLinks();
+            updateUI();
+        }
+
+        function saveData() {
+            const userKey = 'airdropBotData_' + userData.userId;
+            localStorage.setItem(userKey, JSON.stringify(userData));
+            localStorage.setItem('allAirdropLinks', JSON.stringify(allLinks));
+        }
+
+        function isValidBot(url) {
+            try {
+                const urlObj = new URL(url);
+                
+                if (!urlObj.hostname.includes('t.me')) {
+                    return { valid: false, error: '❌ Sadece Telegram bot/web app linkleri kabul edilir!' };
+                }
+
+                const lowercaseUrl = url.toLowerCase();
+                
+                for (let keyword of bannedKeywords) {
+                    if (lowercaseUrl.includes(keyword)) {
+                        return { valid: false, error: '❌ Bu tür linkler yasak! (18+ içerik)' };
+                    }
+                }
+
+                if (!lowercaseUrl.startsWith('https://t.me/') && !lowercaseUrl.startsWith('http://t.me/')) {
+                    return { valid: false, error: '❌ Link https://t.me/ veya http://t.me/ ile başlamalı!' };
+                }
+
+                const botName = getBotNameFromUrl(url);
+                const botImage = getBotImage(botName);
+
+                return { 
+                    valid: true, 
+                    botInfo: {
+                        name: botName,
+                        image: botImage
+                    },
+                    botUsername: botName
+                };
+            } catch (e) {
+                return { valid: false, error: '❌ Geçersiz URL formatı!' };
+            }
+        }
+
+        function isLinkAlreadyAdded(url) {
+            return allLinks.some(link => link.url === url);
+        }
+
+        function addNotification(ownerId, visitorId, linkUrl, customMessage = null, visitorLink = null) {
+            const userKey = 'airdropBotData_' + ownerId;
+            const ownerData = JSON.parse(localStorage.getItem(userKey)) || {};
+            if (!ownerData.notifications) ownerData.notifications = [];
+            
+            const message = customMessage || `🎉 ${visitorId} sizin linkinize girdi!`;
+            
+            const notification = {
+                id: Date.now(),
+                message: message,
+                linkUrl: linkUrl,
+                visitorLink: visitorLink,
+                time: new Date().toLocaleString('tr-TR'),
+                read: false
+            };
+            
+            ownerData.notifications.unshift(notification);
+            localStorage.setItem(userKey, JSON.stringify(ownerData));
+            
+            sendTelegramNotification(ownerId, message, visitorLink);
+            
+            if (ownerId === userData.userId) {
+                userData.notifications = ownerData.notifications;
+                updateNotificationBadge();
+            }
+        }
+
+        function updateNotificationBadge() {
+            const unreadCount = userData.notifications.filter(n => !n.read).length;
+            const badge = document.getElementById('notifBadge');
+            badge.textContent = unreadCount;
+            if (unreadCount > 0) {
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('goldAmount').textContent = userData.gold;
+            document.getElementById('completedLinks').textContent = userData.completedLinks;
+            document.getElementById('myLinksCount').textContent = userData.myLinks.length;
+            
+            const availableLinksCount = allLinks.filter(l => 
+                !userData.visitedLinks.includes(l.id) && 
+                !userData.myLinks.includes(l.id)
+            ).length;
+            document.getElementById('availableLinks').textContent = availableLinksCount;
+            
+            const progress = Math.min((userData.visitedLinks.length / 10) * 100, 100);
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('progressBar').textContent = userData.visitedLinks.length + '/10';
+
+            updateLinksList();
+            updateMyLinksList();
+            updateNotificationsList();
+            updateNotificationBadge();
+            
+            if (userData.userId === ADMIN_ID) {
+                updateAdminPanel();
+            }
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            if (screenId === 'notificationsScreen') {
+                userData.notifications.forEach(n => n.read = true);
+                saveData();
+                updateNotificationBadge();
+            }
+        }
+
+        function addLink() {
+            const link = document.getElementById('projectLink').value.trim();
+
+            if (!link) {
+                showAlert('addLinkAlert', 'Lütfen link girin!', 'danger');
+                return;
+            }
+
+            if (isLinkAlreadyAdded(link)) {
+                showAlert('addLinkAlert', 'Bu link zaten eklendi! Tekrar ekleyemezsiniz.', 'danger');
+                return;
+            }
+
+            const validation = isValidBot(link);
+            if (!validation.valid) {
+                showAlert('addLinkAlert', validation.error, 'danger');
+                return;
+            }
+
+            if (userData.gold < 300) {
+                showAlert('addLinkAlert', 'Yeterli altınınız yok! Altın kazanmak için başkalarının linklerine girin.', 'danger');
+                return;
+            }
+
+            userData.gold -= 300;
+
+            const newLink = {
+                id: Date.now(),
+                name: validation.botInfo.name,
+                url: link,
+                image: validation.botInfo.image,
+                botUsername: validation.botUsername,
+                ownerId: userData.userId,
+                ownerUsername: userData.username,
+                addedDate: Date.now(),
+                visits: 0,
+                visitors: []
+            };
+
+            allLinks.push(newLink);
+            userData.myLinks.push(newLink.id);
+
+            saveData();
+            updateUI();
+
+            document.getElementById('projectLink').value = '';
+
+            showAlert('addLinkAlert', '✅ Link başarıyla eklendi! 300 altın harcandı. Link 24 saat aktif olacak.', 'success');
+        }
+
+        function deleteLink(linkId) {
+            if (userData.gold < 100) {
+                showModal('⚠️ Altın Yetersiz', 'Link silmek için 100 altın gerekir!');
+                return;
+            }
+
+            if (confirm('Bu linki silmek istediğinizden emin misiniz? (100 altın harcayacaksınız)')) {
+                userData.gold -= 100;
+                
+                allLinks = allLinks.filter(l => l.id !== linkId);
+                userData.myLinks = userData.myLinks.filter(id => id !== linkId);
+                
+                saveData();
+                updateUI();
+                
+                showModal('✅ Başarılı', 'Link başarıyla silindi! 100 altın harcandı.');
+            }
+        }
+
+        function updateLinksList() {
+            const container = document.getElementById('linksList');
+            const availableLinks = allLinks.filter(l => 
+                !userData.visitedLinks.includes(l.id) && 
+                !userData.myLinks.includes(l.id)
+            );
+
+            if (availableLinks.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">📭 Şu anda girebileceğiniz link yok</div>';
+                return;
+            }
+
+            container.innerHTML = availableLinks.map(link => {
+                const timeRemaining = getRemainingTime(link.addedDate);
+                const isExpiring = isExpiringSoon(link.addedDate);
+                
+                return `
+                <div class="link-item">
+                    <img src="${link.image}" alt="${link.name}" class="link-image">
+                    <div class="link-content">
+                        <div class="link-header">
+                            <div class="link-title">🎁 ${link.name}</div>
+                        </div>
+                        <div style="font-size: 0.85em; color: #666; margin-bottom: 8px;">
+                            👤 Ekleyen: @${link.ownerUsername}
+                        </div>
+                        <div class="link-timer ${isExpiring ? 'expiring' : ''}">
+                            ${timeRemaining}
+                        </div>
+                        <div class="link-url">${link.url}</div>
+                        <button class="visit-btn" onclick="visitLink(${link.id})">
+                            🚀 Gir ve 250 Altın Kazan
+                        </button>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        function updateMyLinksList() {
+            const container = document.getElementById('myLinksList');
+            const myLinks = allLinks.filter(l => userData.myLinks.includes(l.id));
+
+            if (myLinks.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">📭 Henüz link eklemediniz</div>';
+                return;
+            }
+
+            container.innerHTML = myLinks.map(link => {
+                const timeRemaining = getRemainingTime(link.addedDate);
+                const isExpiring = isExpiringSoon(link.addedDate);
+                
+                return `
+                <div class="link-item">
+                    <button class="delete-btn" onclick="deleteLink(${link.id})" title="Linki sil (100 altın)">
+                        ❌
+                    </button>
+                    <img src="${link.image}" alt="${link.name}" class="link-image">
+                    <div class="link-content">
+                        <div class="link-header">
+                            <div class="link-title">🎁 ${link.name}</div>
+                            <span class="link-status status-completed">👁️ ${link.visits} görüntülenme</span>
+                        </div>
+                        <div class="link-timer ${isExpiring ? 'expiring' : ''}">
+                            ${timeRemaining}
+                        </div>
+                        <div class="link-url">${link.url}</div>
+                        ${link.visitors && link.visitors.length > 0 ? `
+                            <div style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 8px;">
+                                <strong>👥 Ziyaretçiler:</strong><br>
+                                ${link.visitors.map(v => `<span class="visitor-badge">@${v}</span>`).join(' ')}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        function updateNotificationsList() {
+            const container = document.getElementById('notificationsList');
+            
+            if (!userData.notifications || userData.notifications.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">📭 Henüz bildiriminiz yok</div>';
+                return;
+            }
+
+            container.innerHTML = userData.notifications.map(notif => `
+                <div class="notification-item">
+                    <div>${notif.message}</div>
+                    ${notif.linkUrl ? `<a href="${notif.linkUrl}" target="_blank" class="notification-link">🔗 Linke git</a>` : ''}
+                    ${notif.visitorLink ? `<a href="${notif.visitorLink}" target="_blank" class="notification-link" style="background: #28a745; margin-left: 5px;">💰 Ziyaretçinin linki (250 altın)</a>` : ''}
+                    <div class="time">⏰ ${notif.time}</div>
+                </div>
+            `).join('');
+        }
+
+        function getUserFirstLink(userId) {
+            const userLinks = allLinks.filter(l => l.ownerId === userId);
+            if (userLinks.length > 0) {
+                userLinks.sort((a, b) => a.addedDate - b.addedDate);
+                return userLinks[0].url;
+            }
+            return null;
+        }
+
+        function visitLink(linkId) {
+            if (userData.visitedLinks.includes(linkId)) {
+                showModal('⚠️ Dikkat!', 'Bu linke zaten girdiniz! Aynı linke tekrar giremezsiniz.');
+                return;
+            }
+
+            const link = allLinks.find(l => l.id === linkId);
+            if (!link) return;
+
+            link.visits++;
+            if (!link.visitors) link.visitors = [];
+            link.visitors.push(userData.username);
+            
+            userData.visitedLinks.push(linkId);
+            userData.completedLinks++;
+            userData.gold += 250;
+
+            const visitorFirstLink = getUserFirstLink(userData.userId);
+            
+            if (visitorFirstLink) {
+                addNotification(
+                    link.ownerId, 
+                    '@' + userData.username, 
+                    link.url,
+                    `🎉 @${userData.username} sizin linkinize girdi!`,
+                    visitorFirstLink
+                );
+            } else {
+                addNotification(
+                    link.ownerId, 
+                    '@' + userData.username, 
+                    link.url,
+                    `🎉 @${userData.username} sizin linkinize girdi! (Kullanıcı henüz link paylaşmadı)`,
+                    null
+                );
+            }
+
+            if (userData.visitedLinks.length % 10 === 0) {
+                userData.gold += 1000;
+                showModal('🎉 Tebrikler!', `10 linke girdiğiniz için 1000 bonus altın kazandınız! Yeni bakiyeniz: ${userData.gold} altın ✨`);
+            } else {
+                showModal('💰 Altın Kazandınız!', `250 altın kazandınız! Yeni bakiyeniz: ${userData.gold} altın`);
+            }
+
+            saveData();
+            updateUI();
+
+            window.open(link.url, '_blank');
+            
+            setTimeout(() => {
+                const remaining = 10 - (userData.visitedLinks.length % 10);
+                if (remaining > 0) {
+                    showAlert('browseLinkAlert', `✅ Link açıldı! Bonus için ${remaining} link kaldı`, 'success');
+                }
+            }, 500);
+        }
+
+        function getAllUsers() {
+            const users = new Map();
+            
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('airdropBotData_')) {
+                    const userId = key.replace('airdropBotData_', '');
+                    const userData = JSON.parse(localStorage.getItem(key));
+                    users.set(userId, userData);
+                }
+            }
+            
+            return Array.from(users.values());
+        }
+
+        function adminDeleteUserLink(userId, linkId) {
+            if (!confirm('Bu linki silmek istediğinizden emin misiniz?')) return;
+            
+            allLinks = allLinks.filter(l => l.id !== linkId);
+            
+            const userKey = 'airdropBotData_' + userId;
+            const userData = JSON.parse(localStorage.getItem(userKey));
+            if (userData) {
+                userData.myLinks = userData.myLinks.filter(id => id !== linkId);
+                localStorage.setItem(userKey, JSON.stringify(userData));
+            }
+            
+            saveData();
+            updateAdminPanel();
+            showModal('✅ Başarılı', 'Link başarıyla silindi!');
+        }
+
+        function adminDeleteUserBalance(userId) {
+            if (!confirm('Bu kullanıcının bakiyesini sıfırlamak istediğinizden emin misiniz?')) return;
+            
+            const userKey = 'airdropBotData_' + userId;
+            const userData = JSON.parse(localStorage.getItem(userKey));
+            if (userData) {
+                userData.gold = 0;
+                localStorage.setItem(userKey, JSON.stringify(userData));
+                
+                if (userId == this.userData.userId) {
+                    this.userData.gold = 0;
+                    updateUI();
+                }
+                
+                updateAdminPanel();
+                showModal('✅ Başarılı', 'Kullanıcı bakiyesi sıfırlandı!');
+            }
+        }
+
+        function adminAddGold() {
+            const userId = document.getElementById('adminUserId').value.trim();
+            const goldAmount = parseInt(document.getElementById('adminGoldAmount').value);
+
+            if (!userId) {
+                showModal('⚠️ Hata', 'Lütfen kullanıcı ID girin!');
+                return;
+            }
+
+            if (isNaN(goldAmount)) {
+                showModal('⚠️ Hata', 'Lütfen geçerli bir altın miktarı girin!');
+                return;
+            }
+
+            const userKey = 'airdropBotData_' + userId;
+            const targetUser = JSON.parse(localStorage.getItem(userKey));
+            
+            if (!targetUser) {
+                showModal('⚠️ Hata', 'Bu ID ile kullanıcı bulunamadı!');
+                return;
+            }
+
+            targetUser.gold += goldAmount;
+            
+            // Negatif olmasını engelle
+            if (targetUser.gold < 0) {
+                targetUser.gold = 0;
+            }
+
+            localStorage.setItem(userKey, JSON.stringify(targetUser));
+
+            // Eğer mevcut kullanıcının bakiyesi değiştiriliyorsa UI'ı güncelle
+            if (userId == userData.userId) {
+                userData.gold = targetUser.gold;
+                updateUI();
+            }
+
+            updateAdminPanel();
+            
+            document.getElementById('adminUserId').value = '';
+            document.getElementById('adminGoldAmount').value = '';
+            
+            const action = goldAmount > 0 ? 'eklendi' : 'çıkarıldı';
+            showModal('✅ Başarılı', `@${targetUser.username} için ${Math.abs(goldAmount)} altın ${action}! Yeni bakiye: ${targetUser.gold}`);
+        }
+
+        function adminResetGold() {
+            const userId = document.getElementById('adminUserId').value.trim();
+
+            if (!userId) {
+                showModal('⚠️ Hata', 'Lütfen kullanıcı ID girin!');
+                return;
+            }
+
+            if (!confirm('Bu kullanıcının bakiyesini sıfırlamak istediğinizden emin misiniz?')) return;
+
+            const userKey = 'airdropBotData_' + userId;
+            const targetUser = JSON.parse(localStorage.getItem(userKey));
+            
+            if (!targetUser) {
+                showModal('⚠️ Hata', 'Bu ID ile kullanıcı bulunamadı!');
+                return;
+            }
+
+            targetUser.gold = 0;
+            localStorage.setItem(userKey, JSON.stringify(targetUser));
+
+            if (userId == userData.userId) {
+                userData.gold = 0;
+                updateUI();
+            }
+
+            updateAdminPanel();
+            
+            document.getElementById('adminUserId').value = '';
+            document.getElementById('adminGoldAmount').value = '';
+            
+            showModal('✅ Başarılı', `@${targetUser.username} bakiyesi sıfırlandı!`);
+        }
+
+        function adminDeleteUser(userId) {
+            if (!confirm('Bu kullanıcıyı tamamen silmek istediğinizden emin misiniz? Tüm verileri silinecek!')) return;
+            
+            allLinks = allLinks.filter(l => l.ownerId != userId);
+            
+            const userKey = 'airdropBotData_' + userId;
+            localStorage.removeItem(userKey);
+            
+            saveData();
+            updateAdminPanel();
+            showModal('✅ Başarılı', 'Kullanıcı tamamen silindi!');
+        }
+
+        function updateAdminPanel() {
+            const allUsers = getAllUsers();
+            
+            document.getElementById('adminTotalUsers').textContent = allUsers.length;
+            document.getElementById('adminTotalLinks').textContent = allLinks.length;
+            
+            const usersContainer = document.getElementById('adminUsersList');
+            if (allUsers.length === 0) {
+                usersContainer.innerHTML = '<div class="alert alert-info">📭 Hiç kullanıcı yok</div>';
+            } else {
+                usersContainer.innerHTML = allUsers.map(user => {
+                    const userLinks = allLinks.filter(l => l.ownerId == user.userId);
+                    return `
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div>
+                                <strong>👤 @${user.username}</strong><br>
+                                <small style="color: #0088cc; font-weight: 600;">ID: ${user.userId}</small><br>
+                                <small style="color: #ffa500; font-weight: 600;">🪙 Altın: ${user.gold}</small><br>
+                                <small>🔗 Linkler: ${userLinks.length}</small><br>
+                                <small>✅ Tamamlanan: ${user.completedLinks || 0}</small><br>
+                                <small>👁️ Ziyaret Edilen: ${user.visitedLinks ? user.visitedLinks.length : 0}</small>
+                            </div>
+                            <div class="user-card-actions">
+                                <button class="small-btn small-btn-info" onclick="copyUserId(${user.userId})" title="ID'yi kopyala">
+                                    📋
+                                </button>
+                                <button class="small-btn small-btn-danger" onclick="adminDeleteUserBalance(${user.userId})" title="Bakiyeyi sıfırla">
+                                    💰❌
+                                </button>
+                                <button class="small-btn small-btn-danger" onclick="adminDeleteUser(${user.userId})" title="Kullanıcıyı sil">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                        ${userLinks.length > 0 ? `
+                            <div style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 8px;">
+                                <strong>Kullanıcının linkleri:</strong><br>
+                                ${userLinks.map(link => `
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin: 5px 0; padding: 5px; background: white; border-radius: 5px;">
+                                        <small>${link.name}</small>
+                                        <button class="small-btn small-btn-danger" onclick="adminDeleteUserLink(${user.userId}, ${link.id})" title="Linki sil">
+                                            ❌
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `}).join('');
+            }
+            
+            const linksContainer = document.getElementById('adminLinksList');
+            if (allLinks.length === 0) {
+                linksContainer.innerHTML = '<div class="alert alert-info">📭 Hiç link yok</div>';
+            } else {
+                linksContainer.innerHTML = allLinks.map(link => {
+                    const timeRemaining = getRemainingTime(link.addedDate);
+                    return `
+                    <div class="link-item" style="margin-bottom: 15px;">
+                        <button class="delete-btn" onclick="adminDeleteUserLink(${link.ownerId}, ${link.id})" title="Linki sil">
+                            ❌
+                        </button>
+                        <img src="${link.image}" alt="${link.name}" class="link-image">
+                        <div class="link-content">
+                            <div class="link-header">
+                                <div class="link-title">🎁 ${link.name}</div>
+                                <span class="link-status status-completed">👁️ ${link.visits}</span>
+                            </div>
+                            <div style="font-size: 0.85em; color: #666; margin-bottom: 8px;">
+                                👤 Sahibi: @${link.ownerUsername} (ID: ${link.ownerId})
+                            </div>
+                            <div class="link-timer">
+                                ${timeRemaining}
+                            </div>
+                            <div class="link-url">${link.url}</div>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+        }
+
+        function copyUserId(userId) {
+            const tempInput = document.createElement('input');
+            tempInput.value = userId;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showModal('✅ Kopyalandı', `Kullanıcı ID kopyalandı: ${userId}`);
+        }
+
+        function showAlert(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+
+        function showModal(title, body) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').textContent = body;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        // Başlangıç
+        createSnowflakes();
+        hideLoadingScreen();
+        initTelegramUser();
+        loadData();
+        
+        setInterval(() => {
+            checkExpiredLinks();
+            updateUI();
+        }, 60000);
+    </script>
+</body>
+</html>
